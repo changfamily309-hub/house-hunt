@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>看房避雷針</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://line-scdn.net"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 pb-12">
+  <div class="bg-amber-500 text-white p-4 shadow flex justify-between items-center max-w-md mx-auto">
+    <span class="font-bold text-lg">🏠⚡ 看房避雷針</span>
+    <span id="badge" class="text-xs bg-amber-700 px-2 py-1 rounded">載入中</span>
+  </div>
+
+  <div class="max-w-md mx-auto p-4 space-y-4">
+    <div class="flex gap-2">
+      <button onclick="showBox('search')" class="flex-1 py-2 bg-amber-500 text-white font-bold rounded-lg">🔍 查評價</button>
+      <button onclick="showBox('post')" class="flex-1 py-2 bg-white text-gray-700 font-bold rounded-lg border">✍️ 寫筆記</button>
+    </div>
+
+    <div id="boxSearch" class="space-y-3">
+      <input id="kw" type="text" placeholder="貼上 591 網址 或 社區/路段" class="w-full p-3 border rounded-lg bg-white text-sm" />
+      <button onclick="doSearch()" class="w-full py-2.5 bg-gray-800 text-white font-bold rounded-lg text-sm">搜尋避雷紀錄</button>
+      <div id="list" class="space-y-3 pt-2"></div>
+    </div>
+    <form id="boxPost" onsubmit="doPost(event)" class="hidden bg-white p-4 rounded-xl shadow space-y-3">
+      <div class="text-xs bg-amber-50 text-amber-800 p-2.5 rounded">
+        ⚠️ 請勿填寫房東姓名、電話或完整門牌。送出後經審核通過即公開。
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">1. 591 物件網址 *</label>
+        <input id="fUrl" type="url" required placeholder="貼上 591 連結" class="w-full p-2.5 border rounded-lg text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-xs font-bold mb-1">2. 縣市 *</label>
+          <select id="fCity" required class="w-full p-2.5 border rounded-lg text-sm bg-white">
+            <option value="">選擇縣市</option>
+            <option>台北市</option><option>新北市</option><option>桃園市</option>
+            <option>台中市</option><option>台南市</option><option>高雄市</option>
+            <option>新竹縣市</option><option>基隆市</option><option>宜蘭縣</option>
+            <option>苗栗縣</option><option>彰化縣</option><option>南投縣</option>
+            <option>雲林縣</option><option>嘉義縣市</option><option>屏東縣</option>
+            <option>花蓮縣</option><option>台東縣</option><option>澎湖金馬</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">3. 社區或路段 *</label>
+          <input id="fLoc" type="text" required placeholder="如：文化三路一段" class="w-full p-2.5 border rounded-lg text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">4. 推薦星等 *</label>
+        <select id="fStar" class="w-full p-2.5 border rounded-lg text-sm bg-white">
+          <option value="5">⭐⭐⭐⭐⭐ 非常推薦</option>
+          <option value="4">⭐⭐⭐⭐ 還不錯</option>
+          <option value="3" selected>⭐⭐⭐ 普通</option>
+          <option value="2">⭐⭐ 不太推</option>
+          <option value="1">⭐ 強烈避雷</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">5. 優點記錄</label>
+        <textarea id="fPros" rows="2" placeholder="採光、通風、管理員態度等" class="w-full p-2.5 border rounded-lg text-sm"></textarea>
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">6. 避雷細節 *</label>
+        <textarea id="fCons" rows="3" required placeholder="隔音、壁癌、水壓、西曬、周邊噪音等" class="w-full p-2.5 border rounded-lg text-sm"></textarea>
+      </div>
+      <button id="btnSend" type="submit" class="w-full py-3 bg-amber-500 text-white font-bold rounded-lg text-sm">送出筆記（待審核）</button>
+    </form>
+  </div>
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getFirestore, collection, addDoc, getDocs, query, where, limit, serverTimestamp } from "https://gstatic.com";
+
+    const LIFF_ID = "2013407660-VDqgypSb";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDXJ9-I4bi9vTTYxDnqVcPnI7rNEgmV8og",
+      authDomain: "https://firebaseapp.com",
+      projectId: "homebase-634f3",
+      storageBucket: "homebase-634f3.firebasestorage.app",
+      messagingSenderId: "16656891704",
+      appId: "1:16656891704:web:a36914f8b6c405021ccbcd"
+    };
+
+    const db = getFirestore(initializeApp(firebaseConfig));
+    let uid = "guest";
+
+    liff.init({ liffId: LIFF_ID }).then(() => {
+      if (liff.isLoggedIn()) {
+        liff.getProfile().then(p => {
+          uid = p.userId;
+          document.getElementById("badge").textContent = p.displayName;
+        });
+      } else {
+        document.getElementById("badge").textContent = "訪客";
+        if (liff.isInClient()) liff.login();
+      }
+    }).catch(() => { document.getElementById("badge").textContent = "網頁版"; });
+
+    function parse591(u) {
+      if (!u.includes("591.com.tw")) return null;
+      const type = u.includes("sale.591") ? "購屋" : "租屋";
+      const m = u.match(/(?:\/|id=|detail\/)(\d{6,10})/);
+      if (!m) return null;
+      const id = m[1];
+      const url = type === "購屋" ? "https://591.com.tw" + id + ".html" : "https://591.com.tw" + id;
+      return { id, type, url };
+    }
+
+    window.showBox = (t) => {
+      document.getElementById("boxSearch").classList.toggle("hidden", t !== "search");
+      document.getElementById("boxPost").classList.toggle("hidden", t !== "post");
+    };
+
+    window.doPost = async (e) => {
+      e.preventDefault();
+      const p = parse591(document.getElementById("fUrl").value.trim());
+      if (!p) return alert("❌ 請貼上正確的 591 物件網址！");
+      const btn = document.getElementById("btnSend");
+      btn.disabled = true; btn.textContent = "傳送中...";
+      try {
+        await addDoc(collection(db, "notes"), {
+          houseId: p.id, dealType: p.type, url591: p.url,
+          city: document.getElementById("fCity").value,
+          locationHint: document.getElementById("fLoc").value.trim(),
+          rating: Number(document.getElementById("fStar").value),
+          pros: document.getElementById("fPros").value.trim(),
+          cons: document.getElementById("fCons").value.trim(),
+          authorLineId: uid, status: "pending", createdAt: serverTimestamp()
+        });
+        alert("✅ 已送出！審核通過後就會公開顯示。");
+        document.getElementById("boxPost").reset();
+        showBox("search");
+      } catch (err) {
+        alert("失敗：" + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = "送出筆記（待審核）";
+      }
+    };
+
+    window.doSearch = async () => {
+      const k = document.getElementById("kw").value.trim();
+      const box = document.getElementById("list");
+      box.innerHTML = "<div class='text-xs text-gray-500'>搜尋中...</div>";
+      try {
+        const snap = await getDocs(query(collection(db, "notes"), where("status", "==", "approved"), limit(30)));
+        const p = parse591(k);
+        const res = [];
+        snap.forEach(d => {
+          const v = d.data();
+          if (!k || (p && v.houseId === p.id) || (v.houseId && v.houseId.includes(k)) || (v.city && v.city.includes(k)) || (v.locationHint && v.locationHint.includes(k))) {
+            res.push(v);
+          }
+        });
+        if (!res.length) { box.innerHTML = "<div class='bg-white p-4 rounded-xl text-center text-xs text-gray-500'>目前查無公開筆記 🏠</div>"; return; }
+        box.innerHTML = res.map(v => `
+          <div class="bg-white p-4 rounded-xl shadow space-y-2 text-sm">
+            <div class="flex justify-between font-bold">
+              <span>[${v.dealType}] ${v.city}・${v.locationHint}</span>
+              <span>${"⭐".repeat(v.rating || 3)}</span>
+            </div>
+            ${v.pros ? `<div class="text-xs bg-green-50 text-green-800 p-2 rounded">👍 優點：${v.pros}</div>` : ""}
+            <div class="text-xs bg-red-50 text-red-800 p-2 rounded">⚡ 避雷：${v.cons}</div>
+            <div class="text-right"><a href="${v.url591}" target="_blank" class="text-xs text-amber-600 underline">查看原 591 頁面 ↗</a></div>
+          </div>
+        `).join("");
+      } catch (err) { box.innerHTML = "<div class='text-xs text-red-500'>錯誤：" + err.message + "</div>"; }
+    };
+
+    doSearch();
+  </script>
+</body>
+</html>
