@@ -260,50 +260,41 @@
 
     function esc(s) {
       if (!s) return "";
-      return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      var map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
+      return String(s).replace(/[&<>"']/g, function(m) { return map[m]; });
     }
 
-    window.doSearch = async (showAll = false) => {
-      const k = showAll ? "" : document.getElementById("kw").value.trim();
-      const info = document.getElementById("searchInfo");
-      const box = document.getElementById("list");
+    window.doSearch = async function(showAll) {
+      var k = showAll ? "" : document.getElementById("kw").value.trim();
+      var info = document.getElementById("searchInfo");
+      var box = document.getElementById("list");
       info.textContent = "🔍 搜尋公開筆記中...";
       box.innerHTML = "";
       try {
-        const snap = await getDocs(query(collection(db, "notes"), where("status", "==", "approved"), limit(30)));
-        const p = parse591(k);
-        const res = [];
-        snap.forEach(d => {
-          const v = d.data();
-          if (!k || (p && v.houseId === p.id) || (v.houseId && v.houseId.includes(k)) || (v.city && v.city.includes(k)) || (v.locationHint && v.locationHint.includes(k))) {
+        var snap = await getDocs(query(collection(db, "notes"), where("status", "==", "approved"), limit(30)));
+        var p = parse591(k);
+        var res = [];
+        snap.forEach(function(d) {
+          var v = d.data();
+          if (!k || (p && v.houseId === p.id) || (v.houseId && v.houseId.includes(k)) || (v.city && v.city.includes(k)) || (v.district && v.district.includes(k)) || (v.locationHint && v.locationHint.includes(k))) {
             res.push(v);
           }
         });
-        info.textContent = k ? `針對「${k}」找到 ${res.length} 筆公開避雷筆記：` : `目前共有 ${res.length} 筆已公開筆記：`;
+        info.textContent = k ? "針對「" + k + "」找到 " + res.length + " 筆公開避雷筆記：" : "目前共有 " + res.length + " 筆已公開筆記：";
         if (!res.length) {
-          box.innerHTML = `<div class="card" style="text-align:center; color:#8C6D58; font-size:13px;">
-            <p style="font-weight:bold; color:#4A3222; margin-bottom:4px;">目前還沒有這間房的公開避雷筆記 🏠</p>
-            <p style="margin:0;">如果你剛好看過這間房，歡迎切換到上方「✍️ 分享看屋筆記」成為第一位吹哨者！</p>
-          </div>`;
+          box.innerHTML = '<div class="card" style="text-align:center; color:#8C6D58; font-size:13px;"><p style="font-weight:bold; color:#4A3222; margin-bottom:4px;">目前還沒有這間房的公開避雷筆記 🏠</p><p style="margin:0;">如果你剛好看過這間房，歡迎切換到上方「✍️ 分享看屋筆記」成為第一位吹哨者！</p></div>';
           return;
         }
-        box.innerHTML = res.map(v => `
-          <div class="res-item">
-            <div class="res-head">
-              <div>
-                <span class="pill">${esc(v.dealType)}</span>
-                <span style="font-size:11px; color:#8C6D58; margin-left:4px;">591編號: ${esc(v.houseId)}</span>
-              </div>
-              <div style="font-size:13px;">${"⭐".repeat(v.rating || 3)}</div>
-            </div>
-            <div style="font-weight:bold; font-size:15px; color:#3D281A;">${esc(v.city)}・${esc(v.locationHint)}</div>
-            ${v.pros ? `<div class="box-pro"><strong>👍 優點：</strong>${esc(v.pros)}</div>` : ""}
-            <div class="box-con"><strong>⚡ 避雷細節：</strong>${esc(v.cons)}</div>
-            <div style="text-align:right; margin-top:8px;">
-              <a href="${esc(v.url591)}" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#D96B43; font-weight:bold; text-decoration:none;">查看原 591 頁面 ↗</a>
-            </div>
-          </div>
-        `).join("");
+        box.innerHTML = res.map(function(v) {
+          var proHtml = v.pros ? '<div class="box-pro"><strong>👍 優點：</strong>' + esc(v.pros) + '</div>' : '';
+          return '<div class="res-item">' +
+            '<div class="res-head"><div><span class="pill">' + esc(v.dealType) + '</span><span style="font-size:11px; color:#8C6D58; margin-left:4px;">591編號: ' + esc(v.houseId) + '</span></div><div style="font-size:13px;">' + "⭐".repeat(v.rating || 3) + '</div></div>' +
+            '<div style="font-weight:bold; font-size:15px; color:#3D281A;">' + esc(v.city) + esc(v.district || "") + '・' + esc(v.locationHint) + '</div>' +
+            proHtml +
+            '<div class="box-con"><strong>⚡ 避雷細節：</strong>' + esc(v.cons) + '</div>' +
+            '<div style="text-align:right; margin-top:8px;"><a href="' + esc(v.url591) + '" target="_blank" rel="noopener noreferrer" style="font-size:12px; color:#D96B43; font-weight:bold; text-decoration:none;">查看原 591 頁面 ↗</a></div>' +
+          '</div>';
+        }).join("");
       } catch (err) {
         info.textContent = "查詢發生錯誤：" + err.message;
       }
