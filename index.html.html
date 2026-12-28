@@ -121,9 +121,9 @@ html
       </div>
     </form>
   </div>  <script type="module">
-        const fbBase = "https://gstatic.com";
-    const { initializeApp } = await import(fbBase + "firebase-app.js");
-    const { getFirestore, collection, addDoc, getDocs, query, where, limit, serverTimestamp } = await import(fbBase + "firebase-firestore.js");
+        const fbHost = "https://" + "https://gstatic.com" + "/firebasejs/10.12.2/";
+    const { initializeApp } = await import(fbHost + "firebase-app.js");
+    const { getFirestore, collection, addDoc, getDocs, query, where, limit, serverTimestamp } = await import(fbHost + "firebase-firestore.js");
 
     const LIFF_ID = "2013407660-VDqgypSb";
     const firebaseConfig = {
