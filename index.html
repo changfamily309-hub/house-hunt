@@ -60,18 +60,7 @@
       <div id="searchInfo" style="font-size:12px; color:#8C6D58; margin: 0 4px 10px;"></div>
       <div id="list"></div>
     </div>
-  <!-- ==================== Google AdSense 廣告區塊 ==================== -->
-      <div class="card" style="text-align: center; padding: 12px; background: #FFFDFB;">
-        <div style="font-size: 10px; color: #A68A75; margin-bottom: 6px; letter-spacing: 1px;">贊助廣告</div>
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="ca-pub-7741091258136116"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-             (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-      </div>
+ 
     <!-- ==================== 分頁二：分步驟填寫介面 ==================== -->
     <form id="viewPost" class="hidden" onsubmit="doPost(event)">
       <div class="notice">
@@ -250,6 +239,7 @@
           dealType: p.type,
           url591: p.url,
           city: document.getElementById("fCity").value,
+          district: document.getElementById("fDist").value,
           locationHint: document.getElementById("fLoc").value.trim(),
           rating: Number(document.getElementById("fStar").value),
           pros: document.getElementById("fPros").value.trim(),
